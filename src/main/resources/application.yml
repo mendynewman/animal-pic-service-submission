@@ -1,0 +1,47 @@
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-stacktrace: never
+    include-exception: false
+    include-message: never
+
+spring:
+  application:
+    name: animal-pic-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:sqlite:./data/images.db}
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 1
+      connection-timeout: 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState, db, animalApi
+        liveness:
+          include: livenessState
+
+app:
+  storage-dir: ${APP_STORAGE_DIR:./data/images}
+  max-image-bytes: ${APP_MAX_IMAGE_BYTES:5242880}
+  connect-timeout-ms: ${APP_CONNECT_TIMEOUT_MS:3000}
+  read-timeout-ms: ${APP_READ_TIMEOUT_MS:7000}
+  fetch-rate-limit-per-minute: ${APP_FETCH_RATE_LIMIT_PER_MINUTE:30}
+  allow-stale-fallback: ${APP_ALLOW_STALE_FALLBACK:true}
+  health-cache-seconds: ${APP_HEALTH_CACHE_SECONDS:30}
+  allowed-hosts:
+    - dog.ceo
+    - images.dog.ceo
+    - api.thecatapi.com
+    - cdn2.thecatapi.com
+    - randomfox.ca

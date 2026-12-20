@@ -1,0 +1,23 @@
+﻿services:
+  animal-pic-service:
+    build: .
+    container_name: animal-pic-service
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - APP_STORAGE_DIR=/app/data/images
+      - SPRING_DATASOURCE_URL=jdbc:h2:file:/app/data/imagesdb;AUTO_SERVER=FALSE
+      - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.h2.Driver
+      - SPRING_DATASOURCE_USERNAME=sa
+      - SPRING_DATASOURCE_PASSWORD=
+      - APP_MAX_IMAGE_BYTES=5242880
+      - APP_FETCH_RATE_LIMIT_PER_MINUTE=30
+      - APP_ALLOW_STALE_FALLBACK=true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=128m
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

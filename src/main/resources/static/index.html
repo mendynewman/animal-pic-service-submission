@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animal Picture Microservice</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #16202a;
+      --muted: #52606d;
+      --accent: #0f6cbd;
+      --border: #d9e2ec;
+      --warn-bg: #fff8e6;
+      --warn-border: #f0c36d;
+      --warn-text: #7a4f01;
+      --err-bg: #fdecec;
+      --err-border: #e5989b;
+      --err-text: #8b1e24;
+      --ok-bg: #e8f5e9;
+      --ok-text: #1b5e20;
+    }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 900px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 26px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .badge.up { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.down { background: var(--err-bg); color: var(--err-text); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .action-panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    select, input[type="number"], button {
+      font-size: 15px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+    select, button { cursor: pointer; }
+    input[type="number"] { width: 72px; }
+    label.count-label { font-size: 13px; color: var(--muted); }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.alt-btn {
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      border-color: currentColor;
+      background: #fff;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .status-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-top: 14px;
+      border-radius: 8px;
+      background: #e6f0fa;
+      color: #0b4f8a;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .status-bar.active { display: flex; }
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(15, 108, 189, 0.25);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .notice {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .notice.show { display: block; }
+    .notice.warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+    .notice.error {
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+    }
+    .notice-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .preview-wrap {
+      margin-top: 16px;
+      text-align: center;
+    }
+    img#preview {
+      display: none;
+      max-width: 100%;
+      max-height: 460px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 0 auto;
+    }
+    .caption {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    #gallery {
+      display: none;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+      text-align: left;
+    }
+    .gallery-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: #f8fafc;
+    }
+    .gallery-card img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+    .gallery-meta {
+      font-size: 12px;
+      margin-top: 6px;
+      color: var(--muted);
+    }
+    details {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    summary { cursor: pointer; font-weight: 500; }
+    pre {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      color: var(--text);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Animal Picture Microservice</h1>
+    <div>
+      Health: <span id="healthBadge" class="badge">CHECKING</span>
+      &middot; <a href="/swagger-ui.html">Swagger UI</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="actions-grid">
+      <div class="action-panel">
+        <div class="panel-title">Fetch New</div>
+        <p class="panel-sub">Download, deduplicate, and store 1–10 images.</p>
+        <div class="toolbar">
+          <select id="fetchAnimal" aria-label="Animal to fetch">
+            <option value="dog">Dog</option>
+            <option value="cat">Cat</option>
+            <option value="fox">Fox</option>
+          </select>
+          <label class="count-label" for="count">Count</label>
+          <input id="count" type="number" min="1" max="10" value="1" />
+          <button id="fetchBtn" class="primary" onclick="runFetch()">Fetch New</button>
+        </div>
+      </div>
+
+      <div class="action-panel">
+        <div class="panel-title">Load Latest</div>
+        <p class="panel-sub">Always returns the single most recently saved photo.</p>
+        <div class="toolbar">
+          <select id="latestAnimal" aria-label="Animal for latest photo">
+            <option value="">Any animal</option>
+            <option value="dog">Dog</option>
+            <option value="cat">Cat</option>
+            <option value="fox">Fox</option>
+          </select>
+          <button id="latestBtn" onclick="runLatest()">Load Latest</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar" aria-live="polite">
+      <div class="spinner"></div>
+      <span id="statusText">Working...</span>
+    </div>
+
+    <div id="notice" class="notice" role="alert">
+      <div id="noticeText"></div>
+      <div id="noticeActions" class="notice-actions"></div>
+    </div>
+
+    <div class="preview-wrap">
+      <img id="preview" alt="Animal photo" />
+      <div id="caption" class="caption"></div>
+      <div id="gallery"></div>
+    </div>
+
+    <details>
+      <summary>Technical details (last response)</summary>
+      <pre id="result">No request yet.</pre>
+    </details>
+  </div>
+
+  <details class="card">
+    <summary>System health payload</summary>
+    <pre id="healthPayload">Loading...</pre>
+  </details>
+
+  <script>
+    const ALL_ANIMALS = ['dog', 'cat', 'fox'];
+    let timerId = null;
+
+    function cap(s) {
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    function setBusy(busy, label) {
+      document.getElementById('fetchBtn').disabled = busy;
+      document.getElementById('latestBtn').disabled = busy;
+      const bar = document.getElementById('statusBar');
+      const text = document.getElementById('statusText');
+      clearInterval(timerId);
+
+      if (busy) {
+        const start = Date.now();
+        text.textContent = `${label} (0.0s)`;
+        bar.classList.add('active');
+        timerId = setInterval(() => {
+          const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+          text.textContent = `${label} (${elapsed}s)`;
+        }, 100);
+      } else {
+        bar.classList.remove('active');
+      }
+    }
+
+    function clearNotice() {
+      const box = document.getElementById('notice');
+      box.className = 'notice';
+      document.getElementById('noticeText').textContent = '';
+      document.getElementById('noticeActions').innerHTML = '';
+    }
+
+    function showNotice(kind, message, requestedAnimal) {
+      const box = document.getElementById('notice');
+      const actions = document.getElementById('noticeActions');
+      box.className = `notice show ${kind}`;
+      document.getElementById('noticeText').textContent = message;
+      actions.innerHTML = '';
+
+      ALL_ANIMALS.filter(a => a !== requestedAnimal).forEach(other => {
+        const btn = document.createElement('button');
+        btn.className = 'alt-btn';
+        btn.textContent = `Try ${cap(other)} instead`;
+        btn.onclick = () => {
+          document.getElementById('fetchAnimal').value = other;
+          runFetch();
+        };
+        actions.appendChild(btn);
+      });
+    }
+
+    function loadPreviewWithFallback(data) {
+      const img = document.getElementById('preview');
+      const caption = document.getElementById('caption');
+      const candidates = [];
+
+      if (data.id) {
+        candidates.push(`/images/${data.id}/file?t=${Date.now()}`);
+        candidates.push(`/images/${data.id}/content?t=${Date.now()}`);
+        candidates.push(`/images/${data.id}/image?t=${Date.now()}`);
+      }
+      candidates.push(`/images/latest/file?t=${Date.now()}`);
+      candidates.push(`/images/latest/content?t=${Date.now()}`);
+      if (data.sourceUrl) {
+        candidates.push(data.sourceUrl);
+      }
+
+      let idx = 0;
+      img.style.display = 'none';
+      caption.textContent = '';
+
+      img.onerror = () => {
+        idx++;
+        if (idx < candidates.length) {
+          img.src = candidates[idx];
+        } else {
+          img.style.display = 'none';
+          caption.textContent = 'The image metadata loaded, but the photo file could not be displayed.';
+        }
+      };
+
+      img.onload = () => {
+        img.style.display = 'block';
+        const label = data.animal ? cap(data.animal) : 'Animal';
+        const note = data.staleFallback ? ' (saved fallback copy)' : '';
+        caption.textContent = `${label} photo${note}`;
+      };
+
+      img.src = candidates[0];
+    }
+
+    function renderGallery(items, requestedAnimal) {
+      const preview = document.getElementById('preview');
+      const caption = document.getElementById('caption');
+      const gallery = document.getElementById('gallery');
+      preview.style.display = 'none';
+      caption.textContent = `Fetched ${items.length} images`;
+      gallery.innerHTML = '';
+      gallery.style.display = 'grid';
+
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'gallery-card';
+        const im = document.createElement('img');
+        im.alt = item.animal || requestedAnimal;
+        im.src = item.sourceUrl || '';
+        const meta = document.createElement('div');
+        meta.className = 'gallery-meta';
+        meta.textContent = `#${item.id ?? '?'} · ${item.animal ?? requestedAnimal} · ${item.status ?? ''}`;
+        card.appendChild(im);
+        card.appendChild(meta);
+        gallery.appendChild(card);
+      });
+    }
+
+    async function runFetch() {
+      const animal = document.getElementById('fetchAnimal').value;
+      const countEl = document.getElementById('count');
+      const rawCount = parseInt(countEl.value || '1', 10);
+      const count = Number.isNaN(rawCount) ? 1 : Math.min(Math.max(rawCount, 1), 10);
+      countEl.value = String(count);
+
+      clearNotice();
+      setBusy(true, count > 1 ? `Fetching ${count} ${animal} photos` : `Fetching a ${animal} photo`);
+
+      try {
+        const res = await fetch(`/images/fetch?animal=${encodeURIComponent(animal)}&count=${count}`, { method: 'POST' });
+        const data = await res.json();
+        document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+
+        if (!res.ok) {
+          showNotice('error', `Couldn't get a ${animal} photo right now.`, animal);
+          document.getElementById('preview').style.display = 'none';
+          document.getElementById('gallery').style.display = 'none';
+          document.getElementById('caption').textContent = '';
+          return;
+        }
+
+        if (Array.isArray(data)) {
+          renderGallery(data, animal);
+          return;
+        }
+
+        document.getElementById('gallery').style.display = 'none';
+        document.getElementById('gallery').innerHTML = '';
+
+        if (data.staleFallback) {
+          const gotAnimal = data.animal ? cap(data.animal) : 'another animal';
+          showNotice('warn', `Live ${animal} fetch fell back to a saved ${gotAnimal} photo.`, animal);
+        }
+        loadPreviewWithFallback(data);
+      } catch (err) {
+        document.getElementById('result').textContent = String(err);
+        showNotice('error', `Couldn't get a ${animal} photo because the request failed.`, animal);
+      } finally {
+        setBusy(false, '');
+      }
+    }
+
+    async function runLatest() {
+      const animal = document.getElementById('latestAnimal').value;
+      const label = animal ? `Loading latest ${animal} photo` : 'Loading latest photo';
+      clearNotice();
+      setBusy(true, label);
+
+      try {
+        const query = animal ? `?animal=${encodeURIComponent(animal)}` : '';
+        const res = await fetch(`/images/latest${query}`, { method: 'GET' });
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+
+        document.getElementById('gallery').style.display = 'none';
+        document.getElementById('gallery').innerHTML = '';
+
+        if (res.ok && ct.startsWith('image/')) {
+          const blob = await res.blob();
+          const img = document.getElementById('preview');
+          img.onload = () => {
+            img.style.display = 'block';
+            document.getElementById('caption').textContent = `Latest saved ${animal || 'animal'} photo`;
+          };
+          img.src = URL.createObjectURL(blob);
+          document.getElementById('result').textContent = `Loaded latest image (${ct}, ${blob.size} bytes)`;
+          return;
+        }
+
+        const data = await res.json();
+        document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+        showNotice('error', data.message || 'No stored image found yet.', animal || 'dog');
+      } catch (err) {
+        document.getElementById('result').textContent = String(err);
+        showNotice('error', 'Failed to load the latest stored photo.', animal || 'dog');
+      } finally {
+        setBusy(false, '');
+      }
+    }
+
+    async function loadHealth() {
+      const badge = document.getElementById('healthBadge');
+      try {
+        const res = await fetch('/actuator/health');
+        const data = await res.json();
+        const status = data.status || 'UNKNOWN';
+        badge.textContent = status;
+        badge.className = `badge ${status === 'UP' ? 'up' : 'down'}`;
+        document.getElementById('healthPayload').textContent = JSON.stringify(data, null, 2);
+      } catch {
+        badge.textContent = 'DOWN';
+        badge.className = 'badge down';
+      }
+    }
+
+    loadHealth();
+  </script>
+</body>
+</html>

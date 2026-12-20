@@ -1,0 +1,8 @@
+﻿target/
+data/
+.env
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
